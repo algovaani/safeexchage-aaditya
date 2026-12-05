@@ -1259,6 +1259,8 @@ export default function Trading() {
           'success',
           data?.message || (result?.status === 'filled' ? 'Order filled' : 'Order placed')
         );
+        if (side === 'buy') setBuyQty('');
+        else setSellQty('');
       }
       if (result) {
         mergeOrderResult(side, tempId, result);

@@ -38,7 +38,7 @@ async function resolveBuyQuantity(userId, { symbol, orderType, quantity, price, 
     }
   }
 
-  const unitPriceUsdt = storeMoney(await unitPriceToUsdt(symbol, unitPrice));
+  const unitPriceUsdt = await unitPriceToUsdt(symbol, unitPrice);
   const maxQty = calcMaxBuyQty(available, unitPriceUsdt, { feeRate: FEE_RATE });
   const requested = storeMoney(quantity);
   const clipped = storeMoney(Math.min(requested, maxQty));
@@ -367,7 +367,7 @@ export async function getMaxBuyQuantity(req, res, next) {
       return error(res, 'Price unavailable', 400);
     }
 
-    const unitPriceUsdt = storeMoney(await unitPriceToUsdt(sym, unitPrice));
+    const unitPriceUsdt = await unitPriceToUsdt(sym, unitPrice);
     const quantity = calcMaxBuyQty(available, unitPriceUsdt, { feeRate: FEE_RATE });
 
     return success(
@@ -376,8 +376,8 @@ export async function getMaxBuyQuantity(req, res, next) {
         symbol: sym,
         orderType,
         quantity,
-        tradeable_balance: roundMoney(available),
-        unit_price_usdt: roundMoney(unitPriceUsdt),
+        tradeable_balance: roundMoney(available, 6),
+        unit_price_usdt: roundMoney(unitPriceUsdt, 8),
       },
       'Max buy quantity'
     );
