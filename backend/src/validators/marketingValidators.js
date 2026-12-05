@@ -48,31 +48,52 @@ export const noticeUpdateValidators = [
   body('sortOrder').optional({ values: 'falsy' }).isInt().toInt(),
 ];
 
+export const noticeDeleteValidators = [param('id').isMongoId()];
+
 // ---------------------------
 // Support Contacts
 // ---------------------------
-export const noticeDeleteValidators = [param('id').isMongoId()];
+export const supportDeleteValidators = [param('id').isMongoId()];
 
 export const supportCreateValidators = [
-  body('enabled').optional({ values: 'falsy' }).isBoolean().toBoolean(),
-  body('name').trim().notEmpty().isLength({ max: 120 }),
-  body('phone').optional({ values: 'falsy' }).trim().isLength({ max: 40 }),
-  body('email')
-    .optional({ values: 'falsy' })
-    .trim()
-    .isEmail()
-    .isLength({ max: 120 }),
-];
-
-export const supportUpdateValidators = [
-  param('id').isMongoId(),
-  body('enabled').optional({ values: 'falsy' }).isBoolean().toBoolean(),
+  body('enabled').optional().isBoolean().toBoolean(),
   body('name').optional({ values: 'falsy' }).trim().isLength({ max: 120 }),
   body('phone').optional({ values: 'falsy' }).trim().isLength({ max: 40 }),
   body('email')
     .optional({ values: 'falsy' })
     .trim()
     .isEmail()
+    .withMessage('Please enter a valid email address')
     .isLength({ max: 120 }),
+  body('showName').optional().isBoolean().toBoolean(),
+  body('showPhone').optional().isBoolean().toBoolean(),
+  body('showEmail').optional().isBoolean().toBoolean(),
+  body('showContactDetails').optional().isBoolean().toBoolean(),
+  body().custom((_, { req }) => {
+    const hasName = Boolean(String(req.body.name || '').trim());
+    const hasPhone = Boolean(String(req.body.phone || '').trim());
+    const hasEmail = Boolean(String(req.body.email || '').trim());
+    if (!hasName && !hasPhone && !hasEmail) {
+      throw new Error('At least one of Name, Phone, or Email must be provided');
+    }
+    return true;
+  }),
+];
+
+export const supportUpdateValidators = [
+  param('id').isMongoId(),
+  body('enabled').optional().isBoolean().toBoolean(),
+  body('name').optional().trim().isLength({ max: 120 }),
+  body('phone').optional().trim().isLength({ max: 40 }),
+  body('email')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isEmail()
+    .withMessage('Please enter a valid email address')
+    .isLength({ max: 120 }),
+  body('showName').optional().isBoolean().toBoolean(),
+  body('showPhone').optional().isBoolean().toBoolean(),
+  body('showEmail').optional().isBoolean().toBoolean(),
+  body('showContactDetails').optional().isBoolean().toBoolean(),
 ];
 

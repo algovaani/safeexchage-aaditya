@@ -8,6 +8,8 @@ export async function getPublicConfig(_req, res, next) {
     const settings = formatPublicSettings(doc);
     return success(res, {
       usdt_inr_rate: settings.usdtInrRate,
+      cash_in_person_deposit_rate: settings.cashInPersonDepositRate,
+      cash_in_person_withdraw_rate: settings.cashInPersonWithdrawRate,
     });
   } catch (e) {
     return next(e);

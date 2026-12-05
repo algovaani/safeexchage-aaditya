@@ -126,6 +126,7 @@ function ProfileTab() {
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               placeholder="Your name"
               maxLength={120}
+              readOnly
             />
             <Input
               label="Email"
@@ -316,13 +317,12 @@ function KycStepIndicator({ currentStep }) {
           <div key={label} className="flex items-center flex-1 last:flex-none">
             <div className="flex flex-col items-center gap-1.5">
               <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold ${
-                  done
-                    ? 'bg-profit text-black'
-                    : active
-                      ? 'bg-accent text-black'
-                      : 'bg-border text-text-secondary'
-                }`}
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold ${done
+                  ? 'bg-profit text-black'
+                  : active
+                    ? 'bg-accent text-black'
+                    : 'bg-border text-text-secondary'
+                  }`}
               >
                 {done ? <Check className="w-4 h-4" /> : stepNum}
               </div>
@@ -509,8 +509,7 @@ function SubTab({ to, end, children }) {
       to={to}
       end={end}
       className={({ isActive }) =>
-        `relative px-4 py-3 text-sm cursor-pointer transition-colors duration-150 whitespace-nowrap ${
-          isActive ? 'text-text-primary font-medium' : 'text-text-secondary hover:text-text-primary'
+        `relative px-4 py-3 text-sm cursor-pointer transition-colors duration-150 whitespace-nowrap ${isActive ? 'text-text-primary font-medium' : 'text-text-secondary hover:text-text-primary'
         }`
       }
     >
@@ -551,10 +550,9 @@ export default function AccountProfile() {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `px-3 py-2 rounded-btn text-sm whitespace-nowrap transition-all duration-150 no-underline ${
-                  isActive
-                    ? 'bg-bg-tertiary text-text-primary border-l-2 border-accent'
-                    : 'text-text-secondary hover:text-text-primary hover:bg-bg-tertiary/50'
+                `px-3 py-2 rounded-btn text-sm whitespace-nowrap transition-all duration-150 no-underline ${isActive
+                  ? 'bg-bg-tertiary text-text-primary border-l-2 border-accent'
+                  : 'text-text-secondary hover:text-text-primary hover:bg-bg-tertiary/50'
                 }`
               }
             >
@@ -562,7 +560,7 @@ export default function AccountProfile() {
             </NavLink>
           ))}
         </nav>
-            
+
         <div>
           <Routes>
             <Route index element={<ProfileTab />} />

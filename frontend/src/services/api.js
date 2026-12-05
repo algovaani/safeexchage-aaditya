@@ -381,4 +381,5 @@ export const adminMarketingAPI = {
   listSupportContacts: () => unwrap(api.get('/admin/marketing/support-contacts')),
   createSupportContact: (body) => unwrap(api.post('/admin/marketing/support-contacts', body)),
   updateSupportContact: (id, body) => unwrap(api.patch(`/admin/marketing/support-contacts/${id}`, body)),
+  deleteSupportContact: (id) => unwrap(api.delete(`/admin/marketing/support-contacts/${id}`)),
 };

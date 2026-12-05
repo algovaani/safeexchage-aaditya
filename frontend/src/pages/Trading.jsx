@@ -25,6 +25,12 @@ import './Trading.css';
 
 const LiveChart = lazy(() => import('../components/LiveChart.jsx'));
 
+function formatUsdt(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '0.00';
+  return n.toFixed(6).replace(/(\.\d{2,}?)0+$/, '$1');
+}
+
 const CHART_INTERVALS = [
   { id: '1m', label: '1m' },
   { id: '5m', label: '5m' },
@@ -1740,17 +1746,17 @@ export default function Trading() {
               balances != null ? (
                 <dl className="ex-wallet-card__kv">
                   <dt>Tradeable</dt>
-                  <dd>{usdtBalance.toFixed(2)}</dd>
+                  <dd>{formatUsdt(usdtBalance)}</dd>
                   <dt>Main</dt>
-                  <dd>{walletMain.toFixed(2)}</dd>
+                  <dd>{formatUsdt(walletMain)}</dd>
                   <dt>Referral</dt>
-                  <dd>{walletReferral.toFixed(2)}</dd>
+                  <dd>{formatUsdt(walletReferral)}</dd>
                   <dt>Bonus</dt>
-                  <dd>{walletBonus.toFixed(2)}</dd>
+                  <dd>{formatUsdt(walletBonus)}</dd>
                   <dt>Withdrawable</dt>
-                  <dd>{walletWithdrawable.toFixed(2)}</dd>
+                  <dd>{formatUsdt(walletWithdrawable)}</dd>
                   <dt>Locked</dt>
-                  <dd>{walletLocked.toFixed(2)}</dd>
+                  <dd>{formatUsdt(walletLocked)}</dd>
                 </dl>
               ) : (
                 <p className="ex-wallet-card__loading">Loading wallet…</p>
@@ -1844,7 +1850,7 @@ export default function Trading() {
                       title="Use max USDT"
                       onClick={fillBuyMax}
                     >
-                      USDT: {usdtBalance.toFixed(2)}
+                      USDT: {formatUsdt(usdtBalance)}
                       <span className="ex-balance-line__inr"> ({fmtINR(toInr(usdtBalance))})</span>
                       <span className="ex-balance-line__hint"> · click to fill</span>
                     </button>

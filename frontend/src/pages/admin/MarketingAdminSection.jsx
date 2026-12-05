@@ -31,6 +31,9 @@ export default function MarketingAdminSection({ mode, refreshKey, onMutate }) {
     phone: '',
     email: '',
     enabled: true,
+    showName: true,
+    showPhone: true,
+    showEmail: true,
   });
 
   const canUseMode = useMemo(() => ['banners', 'notices', 'support'].includes(mode), [mode]);
@@ -92,15 +95,33 @@ export default function MarketingAdminSection({ mode, refreshKey, onMutate }) {
 
         await adminMarketingAPI.createNoticeWithImage(fd);
       } else if (mode === 'support') {
-        if (!String(supportForm.name).trim()) {
-          toast.warning('Support name is required.');
+        const name = String(supportForm.name || '').trim();
+        const phone = String(supportForm.phone || '').trim();
+        const email = String(supportForm.email || '').trim();
+
+        if (!name && !phone && !email) {
+          toast.warning('Please enter at least a name, phone, or email.');
           return;
         }
+
         await adminMarketingAPI.createSupportContact({
           enabled: Boolean(supportForm.enabled),
-          name: supportForm.name,
-          phone: supportForm.phone,
-          email: supportForm.email,
+          name,
+          phone,
+          email,
+          showName: Boolean(supportForm.showName),
+          showPhone: Boolean(supportForm.showPhone),
+          showEmail: Boolean(supportForm.showEmail),
+        });
+
+        setSupportForm({
+          name: '',
+          phone: '',
+          email: '',
+          enabled: true,
+          showName: true,
+          showPhone: true,
+          showEmail: true,
         });
       }
 
@@ -168,6 +189,23 @@ export default function MarketingAdminSection({ mode, refreshKey, onMutate }) {
     }
   }
 
+  async function deleteSupportRow(id) {
+    if (!id) return;
+    const ok = window.confirm('Delete this support contact? This cannot be undone.');
+    if (!ok) return;
+    setBusyId(String(id));
+    try {
+      await adminMarketingAPI.deleteSupportContact(id);
+      toast.success('Support contact deleted.');
+      onMutate?.();
+      await load();
+    } catch (e) {
+      toast.error(e?.message || 'Delete failed');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="admin-card">
@@ -183,7 +221,7 @@ export default function MarketingAdminSection({ mode, refreshKey, onMutate }) {
                 ? 'Enabled banners appear as an auto-sliding carousel on the user Dashboard (10s interval).'
                 : mode === 'notices'
                   ? 'Enabled notices are shown as a session dialog on user first load.'
-                  : 'Configure support contacts. Name and phone visibility is set per user from their profile page.'}
+                  : 'Configure support contacts. Name, phone, and email fields are optional with individual visibility controls.'}
             </p>
           </div>
           <button type="button" className="admin-btn admin-btn--ghost admin-btn--sm" onClick={load} disabled={loading}>
@@ -323,29 +361,81 @@ export default function MarketingAdminSection({ mode, refreshKey, onMutate }) {
             <div className="ui-card p-4 space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <label className="ui-label">
-                  Name
-                  <input className="ui-input" value={supportForm.name} onChange={(e) => setSupportForm((f) => ({ ...f, name: e.target.value }))} placeholder="Support person name" />
+                  Name (optional)
+                  <input
+                    className="ui-input"
+                    value={supportForm.name}
+                    onChange={(e) => setSupportForm((f) => ({ ...f, name: e.target.value }))}
+                    placeholder="Support person / team name"
+                  />
                 </label>
                 <label className="ui-label">
-                  Phone
-                  <input className="ui-input" value={supportForm.phone} onChange={(e) => setSupportForm((f) => ({ ...f, phone: e.target.value }))} placeholder="+91…" />
+                  Phone (optional)
+                  <input
+                    className="ui-input"
+                    value={supportForm.phone}
+                    onChange={(e) => setSupportForm((f) => ({ ...f, phone: e.target.value }))}
+                    placeholder="+91…"
+                  />
                 </label>
                 <label className="ui-label">
-                  Email
-                  <input className="ui-input" value={supportForm.email} onChange={(e) => setSupportForm((f) => ({ ...f, email: e.target.value }))} placeholder="support@…" />
+                  Email (optional)
+                  <input
+                    className="ui-input"
+                    value={supportForm.email}
+                    onChange={(e) => setSupportForm((f) => ({ ...f, email: e.target.value }))}
+                    placeholder="support@…"
+                  />
                 </label>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <label className="flex items-center gap-3 text-sm text-text-secondary cursor-pointer md:col-span-2">
-                  <input type="checkbox" className="rounded border-border accent-accent" checked={supportForm.enabled} onChange={(e) => setSupportForm((f) => ({ ...f, enabled: e.target.checked }))} />
-                  Enabled (support person visible)
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="rounded border-border accent-accent"
+                    checked={supportForm.enabled}
+                    onChange={(e) => setSupportForm((f) => ({ ...f, enabled: e.target.checked }))}
+                  />
+                  Active / Enabled
+                </label>
+                <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="rounded border-border accent-accent"
+                    checked={supportForm.showName}
+                    onChange={(e) => setSupportForm((f) => ({ ...f, showName: e.target.checked }))}
+                  />
+                  Show Name
+                </label>
+                <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="rounded border-border accent-accent"
+                    checked={supportForm.showPhone}
+                    onChange={(e) => setSupportForm((f) => ({ ...f, showPhone: e.target.checked }))}
+                  />
+                  Show Phone
+                </label>
+                <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="rounded border-border accent-accent"
+                    checked={supportForm.showEmail}
+                    onChange={(e) => setSupportForm((f) => ({ ...f, showEmail: e.target.checked }))}
+                  />
+                  Show Email
                 </label>
               </div>
 
-              <button type="button" className="admin-btn admin-btn--primary" onClick={submitCreate} disabled={busyId === 'create'}>
+              <button
+                type="button"
+                className="admin-btn admin-btn--primary"
+                onClick={submitCreate}
+                disabled={busyId === 'create'}
+              >
                 <Plus size={16} />
-                Add support person
+                Add support contact
               </button>
             </div>
           )}
@@ -537,41 +627,43 @@ export default function MarketingAdminSection({ mode, refreshKey, onMutate }) {
                   )}
 
                   {mode === 'support' && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <label className="ui-label">
-                        Name
+                        Name (optional)
                         <input
                           className="ui-input"
                           value={r.name || ''}
                           onChange={(e) =>
                             setRows((prev) => prev.map((x) => (String(x._id || x.id) === id ? { ...x, name: e.target.value } : x)))
                           }
+                          placeholder="Optional name"
                         />
                       </label>
                       <label className="ui-label">
-                        Phone
+                        Phone (optional)
                         <input
                           className="ui-input"
                           value={r.phone || ''}
                           onChange={(e) =>
                             setRows((prev) => prev.map((x) => (String(x._id || x.id) === id ? { ...x, phone: e.target.value } : x)))
                           }
+                          placeholder="Optional phone (+91...)"
                         />
                       </label>
-                      <label className="ui-label md:col-span-2">
-                        Email
+                      <label className="ui-label">
+                        Email (optional)
                         <input
                           className="ui-input"
                           value={r.email || ''}
                           onChange={(e) =>
                             setRows((prev) => prev.map((x) => (String(x._id || x.id) === id ? { ...x, email: e.target.value } : x)))
                           }
+                          placeholder="Optional email (support@...)"
                         />
                       </label>
 
-                      <div className="md:col-span-2 space-y-2">
-                        <p className="text-xs text-text-muted">Name and phone visibility is controlled per user from Admin → Users → user profile.</p>
-                        <label className="flex items-center gap-3 text-sm text-text-secondary cursor-pointer">
+                      <div className="md:col-span-3 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                        <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
                           <input
                             type="checkbox"
                             className="rounded border-border accent-accent"
@@ -580,11 +672,44 @@ export default function MarketingAdminSection({ mode, refreshKey, onMutate }) {
                               setRows((prev) => prev.map((x) => (String(x._id || x.id) === id ? { ...x, enabled: e.target.checked } : x)))
                             }
                           />
-                          Enabled (visible to users)
+                          Active / Enabled
+                        </label>
+                        <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="rounded border-border accent-accent"
+                            checked={r.showName ?? true}
+                            onChange={(e) =>
+                              setRows((prev) => prev.map((x) => (String(x._id || x.id) === id ? { ...x, showName: e.target.checked } : x)))
+                            }
+                          />
+                          Show Name
+                        </label>
+                        <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="rounded border-border accent-accent"
+                            checked={r.showPhone ?? true}
+                            onChange={(e) =>
+                              setRows((prev) => prev.map((x) => (String(x._id || x.id) === id ? { ...x, showPhone: e.target.checked } : x)))
+                            }
+                          />
+                          Show Phone
+                        </label>
+                        <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="rounded border-border accent-accent"
+                            checked={r.showEmail ?? true}
+                            onChange={(e) =>
+                              setRows((prev) => prev.map((x) => (String(x._id || x.id) === id ? { ...x, showEmail: e.target.checked } : x)))
+                            }
+                          />
+                          Show Email
                         </label>
                       </div>
 
-                      <div className="md:col-span-2 flex justify-end">
+                      <div className="md:col-span-3 flex justify-end gap-2 pt-2">
                         <button
                           type="button"
                           className="admin-btn admin-btn--primary"
@@ -592,13 +717,24 @@ export default function MarketingAdminSection({ mode, refreshKey, onMutate }) {
                           onClick={() =>
                             updateRow(id, {
                               enabled: Boolean(r.enabled),
-                              name: r.name,
-                              phone: r.phone,
-                              email: r.email,
+                              name: r.name || '',
+                              phone: r.phone || '',
+                              email: r.email || '',
+                              showName: r.showName ?? true,
+                              showPhone: r.showPhone ?? true,
+                              showEmail: r.showEmail ?? true,
                             })
                           }
                         >
                           {busyId === id ? 'Saving…' : 'Save changes'}
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--danger"
+                          disabled={busyId === id}
+                          onClick={() => deleteSupportRow(id)}
+                        >
+                          {busyId === id ? 'Deleting…' : 'Delete'}
                         </button>
                       </div>
                     </div>

@@ -553,12 +553,16 @@ export default function Account() {
                 {cashInPersonList.slice(0, 5).map((row) => {
                   const isW = row.type === 'withdraw';
                   const amt = Number(row.requestedAmount || row.creditedAmount || 0);
-                  const rate = Number(
+                  const rawRate = Number(
                     isW
                       ? platformInfo?.cashInPerson?.withdrawRate
                       : platformInfo?.cashInPerson?.depositRate
                   );
-                  const inr = amt > 0 && rate > 0 ? amt * rate : 0;
+                  const effectiveRate =
+                    Number.isFinite(rawRate) && rawRate > 0
+                      ? rawRate
+                      : Number(platformInfo?.usdtInrRate ?? usdtInrRate ?? 83.5);
+                  const inr = amt > 0 && effectiveRate > 0 ? amt * effectiveRate : 0;
                   return (
                     <tr key={row.id}>
                       <td>

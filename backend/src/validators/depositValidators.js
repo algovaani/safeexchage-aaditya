@@ -50,9 +50,8 @@ export const fiatSubmitValidators = [
     .withMessage('amount must be a positive number')
     .toFloat(),
   body('utr_number')
+    .optional({ values: 'falsy' })
     .trim()
-    .notEmpty()
-    .withMessage('utr_number is required')
     .isLength({ max: 64 }),
   body('bank_name')
     .trim()

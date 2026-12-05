@@ -205,14 +205,14 @@ export function formatWalletBuckets(wallet) {
     };
   }
   ensureWalletBuckets(wallet);
-  const main = roundMoney(wallet.mainBalance || 0);
-  const referral = roundMoney(wallet.referralBalance || 0);
-  const bonus = roundMoney(wallet.bonusBalance || 0);
-  const locked = roundMoney(wallet.lockedBalance || 0);
-  const total = roundMoney(wallet.balance || 0);
-  const tradeable = roundMoney(tradeableBalance(wallet));
-  const withdrawable = roundMoney(withdrawableBalance(wallet));
-  const mainFree = roundMoney(mainBalanceFree(wallet));
+  const main = roundMoney(wallet.mainBalance || 0, 6);
+  const referral = roundMoney(wallet.referralBalance || 0, 6);
+  const bonus = roundMoney(wallet.bonusBalance || 0, 6);
+  const locked = roundMoney(wallet.lockedBalance || 0, 6);
+  const total = roundMoney(wallet.balance || 0, 6);
+  const tradeable = roundMoney(tradeableBalance(wallet), 6);
+  const withdrawable = roundMoney(withdrawableBalance(wallet), 6);
+  const mainFree = roundMoney(mainBalanceFree(wallet), 6);
 
   return {
     main_balance: main,

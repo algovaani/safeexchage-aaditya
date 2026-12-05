@@ -52,6 +52,12 @@ export function formatBankSettings(doc) {
 
 export function formatPublicSettings(doc) {
   const isVisible = doc.showAdminPaymentAccount !== false;
+  const baseRate = roundMoney(Number(doc.usdtInrRate ?? 83.5));
+  const rawDepositRate = Number(doc.cashInPersonDepositRate);
+  const rawWithdrawRate = Number(doc.cashInPersonWithdrawRate);
+  const depositRate = Number.isFinite(rawDepositRate) && rawDepositRate > 0 ? roundMoney(rawDepositRate) : baseRate;
+  const withdrawRate = Number.isFinite(rawWithdrawRate) && rawWithdrawRate > 0 ? roundMoney(rawWithdrawRate) : baseRate;
+
   return {
     bnbWalletAddress: doc.bnbWalletAddress || '',
     ethWalletAddress: doc.ethWalletAddress || '',
@@ -66,9 +72,9 @@ export function formatPublicSettings(doc) {
     hasTrcPrivateKey: Boolean(doc.trcPrivateKey),
     hasEvmMnemonic: canUseUniqueAddressDerivation(doc),
     referralRewardUsdt: roundMoney(Number(doc.referralRewardUsdt ?? 0)),
-    usdtInrRate: roundMoney(Number(doc.usdtInrRate ?? 83.5)),
-    cashInPersonDepositRate: roundMoney(Number(doc.cashInPersonDepositRate ?? 0)),
-    cashInPersonWithdrawRate: roundMoney(Number(doc.cashInPersonWithdrawRate ?? 0)),
+    usdtInrRate: baseRate,
+    cashInPersonDepositRate: depositRate,
+    cashInPersonWithdrawRate: withdrawRate,
     updatedAt: doc.updatedAt,
   };
 }

@@ -26,6 +26,7 @@ import { useDialog } from '../context/DialogContext.jsx';
 import { resolveAssetUrl } from '../utils/assetUrl.js';
 import { fmtINR } from '../utils/format.js';
 import { notifyWalletUpdated } from '../utils/walletEvents.js';
+import { usePlatformConfig } from '../context/PlatformConfigContext.jsx';
 import StatusBadge from './ui/StatusBadge.jsx';
 import './DepositModal.css';
 
@@ -50,6 +51,7 @@ export default function CashInPersonModal({
 }) {
   const toast = useToast();
   const dialog = useDialog();
+  const { usdtInrRate } = usePlatformConfig();
   const fileInputRef = useRef(null);
   const localBank = useMemo(() => getSavedLocalBank(), []);
 
@@ -77,6 +79,7 @@ export default function CashInPersonModal({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState(false);
+  const [platformData, setPlatformData] = useState(platformInfo || null);
   const [adminBank, setAdminBank] = useState(platformInfo?.bank || null);
 
   const fetchHistory = useCallback(async () => {
@@ -103,28 +106,35 @@ export default function CashInPersonModal({
 
   // Load platform bank details and keep synced
   useEffect(() => {
-    if (platformInfo?.bank) {
-      setAdminBank(platformInfo.bank);
+    if (platformInfo) {
+      setPlatformData((prev) => ({ ...prev, ...platformInfo }));
+      if (platformInfo.bank) {
+        setAdminBank(platformInfo.bank);
+      }
     }
   }, [platformInfo]);
 
   useEffect(() => {
-    if (!adminBank) {
-      depositAPI
-        .getPlatformInfo()
-        .then((info) => {
-          if (info?.bank) setAdminBank(info.bank);
-        })
-        .catch(() => { });
-    }
-  }, [adminBank]);
+    depositAPI
+      .getPlatformInfo()
+      .then((info) => {
+        if (info) {
+          setPlatformData((prev) => ({ ...prev, ...info }));
+          if (info.bank) setAdminBank(info.bank);
+        }
+      })
+      .catch(() => { });
+  }, []);
 
   useEffect(() => {
     const handleConfigUpdated = () => {
       depositAPI
         .getPlatformInfo()
         .then((info) => {
-          if (info?.bank) setAdminBank(info.bank);
+          if (info) {
+            setPlatformData((prev) => ({ ...prev, ...info }));
+            if (info.bank) setAdminBank(info.bank);
+          }
         })
         .catch(() => { });
     };
@@ -147,9 +157,15 @@ export default function CashInPersonModal({
 
   const isWithdraw = form.type === 'withdraw';
   const amount = Number(form.amount);
-  const rate = Number(
-    isWithdraw ? platformInfo?.cashInPerson?.withdrawRate : platformInfo?.cashInPerson?.depositRate
+  const rawRate = Number(
+    isWithdraw
+      ? (platformData?.cashInPerson?.withdrawRate ?? platformInfo?.cashInPerson?.withdrawRate)
+      : (platformData?.cashInPerson?.depositRate ?? platformInfo?.cashInPerson?.depositRate)
   );
+  const fallbackRate = Number(
+    platformData?.usdtInrRate ?? platformInfo?.usdtInrRate ?? usdtInrRate ?? 83.5
+  );
+  const rate = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : fallbackRate;
   const hasRate = Number.isFinite(rate) && rate > 0;
   const inrValue = Number.isFinite(amount) && amount > 0 && hasRate ? amount * rate : 0;
   const rateLabel = useMemo(() => (isWithdraw ? 'Withdraw rate' : 'Deposit rate'), [isWithdraw]);
@@ -206,22 +222,23 @@ export default function CashInPersonModal({
       }
     } else {
       // Deposit validation
-      if (!form.utrNumber.trim()) {
-        const message = 'UTR / Reference Number is required for deposit.';
-        setErr(message);
-        toast.warning(message);
-        return;
-      }
-      if (!proof) {
-        const message = 'Please upload your payment screenshot or receipt.';
-        setErr(message);
-        toast.warning(message);
-        return;
-      }
+      // if (!form.utrNumber.trim()) {
+      //   const message = 'UTR / Reference Number is required for deposit.';
+      //   setErr(message);
+      //   toast.warning(message);
+      //   return;
+      // }
+      // if (!proof) {
+      //   const message = 'Please upload your payment screenshot or receipt.';
+      //   setErr(message);
+      //   toast.warning(message);
+      //   return;
+      // }
     }
 
     setBusy(true);
     try {
+      let res;
       if (isWithdraw) {
         const body = {
           type: 'withdraw',
@@ -245,10 +262,7 @@ export default function CashInPersonModal({
           })
         );
 
-        let res;
-        if (isWithdraw) {
-          res = await cashInPersonAPI.submit(body);
-        }
+        res = await cashInPersonAPI.submit(body);
       } else {
         // Deposit with multipart FormData
         const fd = new FormData();
@@ -258,7 +272,9 @@ export default function CashInPersonModal({
         if (Number.isFinite(amount) && amount > 0) {
           fd.append('amount', String(amount));
         }
-        fd.append('utrNumber', form.utrNumber.trim());
+        if (form.utrNumber?.trim()) {
+          fd.append('utrNumber', form.utrNumber.trim());
+        }
         if (proof) {
           fd.append('payment_proof', proof);
         }
@@ -321,7 +337,7 @@ export default function CashInPersonModal({
   const isPaymentAccountVisible =
     adminBank?.showAdminPaymentAccount !== false &&
     adminBank?.showAccount !== false &&
-    platformInfo?.showAdminPaymentAccount !== false;
+    (platformData?.showAdminPaymentAccount ?? platformInfo?.showAdminPaymentAccount) !== false;
 
   return (
     <div className="deposit-modal-backdrop" role="presentation" onClick={onClose}>
@@ -796,8 +812,8 @@ export default function CashInPersonModal({
                   {isPaymentAccountVisible && (
                     <div className="deposit-modal__field">
                       <label htmlFor="cip-utr" className="flex items-center justify-between">
-                        <span>UTR / Reference Number *</span>
-                        <span className="text-[11px] text-amber-400">Required</span>
+                        <span>UTR / Reference Number (optional)</span>
+                        <span className="text-[11px] text-slate-400">Optional</span>
                       </label>
                       <input
                         id="cip-utr"
@@ -805,8 +821,7 @@ export default function CashInPersonModal({
                         type="text"
                         value={form.utrNumber}
                         onChange={(e) => setForm((f) => ({ ...f, utrNumber: e.target.value }))}
-                        placeholder="e.g. 12-digit UTR from GPay / PhonePe / Bank receipt"
-                        required
+                        placeholder="e.g. 12-digit UTR from GPay / PhonePe / Bank receipt (optional)"
                       />
                     </div>
                   )}
@@ -815,8 +830,8 @@ export default function CashInPersonModal({
                   {isPaymentAccountVisible && (
                     <div className="deposit-modal__field">
                       <label className="flex items-center justify-between">
-                        <span>Upload Payment Screenshot *</span>
-                        <span className="text-[11px] text-amber-400">Receipt / Proof</span>
+                        <span>Upload Payment Screenshot (optional)</span>
+                        <span className="text-[11px] text-slate-400">Optional</span>
                       </label>
                       <input
                         ref={fileInputRef}

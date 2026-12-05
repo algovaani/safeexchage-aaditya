@@ -78,6 +78,7 @@ import {
   noticeDeleteValidators,
   supportCreateValidators,
   supportUpdateValidators,
+  supportDeleteValidators,
 } from '../validators/marketingValidators.js';
 
 const r = Router();
@@ -271,6 +272,12 @@ r.patch(
   supportUpdateValidators,
   validateRequest,
   marketingAdmin.updateSupportContact
+);
+r.delete(
+  '/marketing/support-contacts/:id',
+  supportDeleteValidators,
+  validateRequest,
+  marketingAdmin.deleteSupportContact
 );
 r.post('/prices/pulse', a.pulsePrice);
 r.post('/prices/pulse/stop', a.stopPulsePrice);

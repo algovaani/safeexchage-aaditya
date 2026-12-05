@@ -39,60 +39,64 @@ export default function Support() {
       ) : contacts.length ? (
         <div className="space-y-4">
           {contacts.map((c) => {
-            const showContactDetails = Boolean(
-              c.showContactDetails != null ? c.showContactDetails : c.showName && c.showPhone
-            );
+            const name = String(c.name || '').trim();
+            const phone = String(c.phone || '').trim();
             const email = String(c.email || '').trim();
 
+            const isNameVisible = (c.showName ?? true) && Boolean(name);
+            const isPhoneVisible = (c.showPhone ?? true) && Boolean(phone);
+            const isEmailVisible = (c.showEmail ?? true) && Boolean(email);
+            const hasAnyVisible = isNameVisible || isPhoneVisible || isEmailVisible;
+
             return (
-            <div key={String(c._id || c.id)} className="ui-card p-4">
-              <div className="space-y-2">
-                {showContactDetails && c.name ? (
-                  <div className="text-sm">
-                    <span className="text-text-muted">Name: </span>
-                    <span className="text-text-primary font-medium">{c.name}</span>
-                  </div>
-                ) : null}
+              <div key={String(c._id || c.id)} className="ui-card p-4">
+                <div className="space-y-2">
+                  {isNameVisible && (
+                    <div className="text-sm">
+                      <span className="text-text-muted">Name: </span>
+                      <span className="text-text-primary font-medium">{name}</span>
+                    </div>
+                  )}
 
-                {showContactDetails && c.phone ? (
-                  <div className="text-sm">
-                    <span className="text-text-muted">Phone: </span>
-                    <span className="text-text-primary font-medium">{c.phone}</span>
-                  </div>
-                ) : null}
+                  {isPhoneVisible && (
+                    <div className="text-sm">
+                      <span className="text-text-muted">Phone: </span>
+                      <span className="text-text-primary font-medium">{phone}</span>
+                    </div>
+                  )}
 
-                {email ? (
-                  <div className="text-sm">
-                    <span className="text-text-muted">Email: </span>
-                    <span className="text-text-primary font-medium">{email}</span>
-                  </div>
-                ) : null}
+                  {isEmailVisible && (
+                    <div className="text-sm">
+                      <span className="text-text-muted">Email: </span>
+                      <span className="text-text-primary font-medium">{email}</span>
+                    </div>
+                  )}
 
-                {!showContactDetails && !email ? (
-                  <p className="text-sm text-text-muted">Contact details hidden by admin</p>
-                ) : null}
+                  {!hasAnyVisible && (
+                    <p className="text-sm text-text-muted">Contact details hidden by admin</p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-3">
+                  {isPhoneVisible && (
+                    <a
+                      className="ui-btn ui-btn--primary text-sm"
+                      href={`tel:${phone.replace(/\s+/g, '')}`}
+                    >
+                      Call
+                    </a>
+                  )}
+
+                  {isEmailVisible && (
+                    <a
+                      className="ui-btn ui-btn--ghost text-sm"
+                      href={`mailto:${email}?subject=${encodeURIComponent('Support')}`}
+                    >
+                      Gmail
+                    </a>
+                  )}
+                </div>
               </div>
-
-              <div className="flex flex-wrap gap-2 pt-3">
-                {showContactDetails && c.phone ? (
-                  <a
-                    className="ui-btn ui-btn--primary text-sm"
-                    href={`tel:${String(c.phone).replace(/\s+/g, '')}`}
-                  >
-                    Call
-                  </a>
-                ) : null}
-
-                {email ? (
-                  <a
-                    className="ui-btn ui-btn--ghost text-sm"
-                    href={`mailto:${email}?subject=${encodeURIComponent('Support')}`}
-                  >
-                    Gmail
-                  </a>
-                ) : null}
-              </div>
-            </div>
             );
           })}
         </div>

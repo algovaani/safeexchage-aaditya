@@ -18,7 +18,7 @@ export function fmtINR(value) {
 export function fmtUSD(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return '—';
-  return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`;
 }
 
 export function fmtPct(value) {

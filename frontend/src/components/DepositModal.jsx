@@ -27,12 +27,6 @@ function FiatDepositForm({ coin, platformInfo, onClose, onSuccess }) {
     e.preventDefault();
     if (submitLockRef.current || busy) return;
     setErr('');
-    if (!proof) {
-      const message = 'Payment proof (screenshot or PDF) is required.';
-      setErr(message);
-      toast.warning(message);
-      return;
-    }
     submitLockRef.current = true;
     setBusy(true);
     try {
@@ -40,9 +34,9 @@ function FiatDepositForm({ coin, platformInfo, onClose, onSuccess }) {
       fd.append('amount', fiatForm.amount);
       fd.append('bank_name', fiatForm.bank_name);
       fd.append('account_number', fiatForm.account_number);
-      fd.append('branch', fiatForm.branch);
-      fd.append('utr_number', fiatForm.utr_number);
-      fd.append('payment_proof', proof);
+      if (fiatForm.branch) fd.append('branch', fiatForm.branch);
+      if (fiatForm.utr_number) fd.append('utr_number', fiatForm.utr_number);
+      if (proof) fd.append('payment_proof', proof);
       await depositAPI.submitFiat(fd);
       onSuccess?.();
       setTimeout(onClose, 1500);
@@ -79,12 +73,12 @@ function FiatDepositForm({ coin, platformInfo, onClose, onSuccess }) {
         <input className="deposit-modal__input" value={fiatForm.branch} onChange={(e) => setFiatForm((f) => ({ ...f, branch: e.target.value }))} />
       </div>
       <div className="deposit-modal__field">
-        <label>UTR / reference number</label>
-        <input className="deposit-modal__input" value={fiatForm.utr_number} onChange={(e) => setFiatForm((f) => ({ ...f, utr_number: e.target.value }))} required />
+        <label>UTR / reference number (optional)</label>
+        <input className="deposit-modal__input" value={fiatForm.utr_number} onChange={(e) => setFiatForm((f) => ({ ...f, utr_number: e.target.value }))} />
       </div>
       <div className="deposit-modal__field">
-        <label>Payment proof</label>
-        <input type="file" accept="image/jpeg,image/png,application/pdf" className="deposit-modal__input deposit-modal__file" onChange={(e) => setProof(e.target.files?.[0] || null)} required />
+        <label>Payment proof (optional)</label>
+        <input type="file" accept="image/jpeg,image/png,application/pdf" className="deposit-modal__input deposit-modal__file" onChange={(e) => setProof(e.target.files?.[0] || null)} />
       </div>
       {err && <p className="deposit-modal__error">{err}</p>}
       <button type="submit" className="deposit-modal__submit" disabled={busy}>

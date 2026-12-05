@@ -47,6 +47,7 @@ export async function platformInfo(_req, res, next) {
         depositRate: publicSettings.cashInPersonDepositRate || 0,
         withdrawRate: publicSettings.cashInPersonWithdrawRate || 0,
       },
+      usdtInrRate: publicSettings.usdtInrRate || 83.5,
     }, 'Platform deposit info fetched');
   } catch (e) {
     return next(e);

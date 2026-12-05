@@ -103,12 +103,6 @@ export default function Deposit() {
     e.preventDefault();
     if (submitLockRef.current || busy) return;
     setErr('');
-    if (!proof) {
-      const message = 'Payment proof (screenshot or PDF) is required.';
-      setErr(message);
-      toast.warning(message);
-      return;
-    }
     submitLockRef.current = true;
     setBusy(true);
     try {
@@ -116,9 +110,9 @@ export default function Deposit() {
       fd.append('amount', fiatForm.amount);
       fd.append('bank_name', fiatForm.bank_name);
       fd.append('account_number', fiatForm.account_number);
-      fd.append('branch', fiatForm.branch);
-      fd.append('utr_number', fiatForm.utr_number);
-      fd.append('payment_proof', proof);
+      if (fiatForm.branch) fd.append('branch', fiatForm.branch);
+      if (fiatForm.utr_number) fd.append('utr_number', fiatForm.utr_number);
+      if (proof) fd.append('payment_proof', proof);
       await depositAPI.submitFiat(fd);
       setFiatForm({ amount: '', bank_name: '', account_number: '', branch: '', utr_number: '' });
       setProof(null);
@@ -391,20 +385,18 @@ export default function Deposit() {
                 placeholder="Branch name"
               />
               <Input
-                label="UTR / Reference Number"
+                label="UTR / Reference Number (optional)"
                 value={fiatForm.utr_number}
                 onChange={(e) => setFiatForm((f) => ({ ...f, utr_number: e.target.value }))}
-                placeholder="12-digit UTR or transaction ID"
-                required
+                placeholder="12-digit UTR or transaction ID (optional)"
               />
               <div>
-                <label className="ui-label">Payment Proof (Screenshot / PDF)</label>
+                <label className="ui-label">Payment Proof (Screenshot / PDF) (optional)</label>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,application/pdf"
                   className="ui-input !py-2"
                   onChange={(e) => setProof(e.target.files?.[0] || null)}
-                  required
                 />
               </div>
               <button type="submit" className="btn-primary w-full" disabled={busy}>

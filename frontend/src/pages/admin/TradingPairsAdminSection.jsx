@@ -537,15 +537,15 @@ export default function TradingPairsAdminSection() {
     try {
       const body = preview.dexPairAddress
         ? {
-            dex_pair_address: preview.dexPairAddress,
-            dex_chain_id: preview.dexChainId,
-            price_source: preview.priceSource || 'dexscreener',
-          }
+          dex_pair_address: preview.dexPairAddress,
+          dex_chain_id: preview.dexChainId,
+          price_source: preview.priceSource || 'dexscreener',
+        }
         : {
-            contract_address: preview.contractAddress,
-            contract_chain: preview.contractChain || contractChain,
-            price_source: preview.priceSource || 'dexscreener',
-          };
+          contract_address: preview.contractAddress,
+          contract_chain: preview.contractChain || contractChain,
+          price_source: preview.priceSource || 'dexscreener',
+        };
       await api.post('/admin/trading-pairs', body);
       toast.success(`${preview.displayPair || preview.symbol} added to exchange`);
       setPreview(null);

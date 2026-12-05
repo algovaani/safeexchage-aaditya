@@ -14,21 +14,25 @@ function sortByDefault(field = 'sortOrder') {
 }
 
 function toPublicSupportContact(row, userCanSeeDetails = false) {
-  const showContactDetails = Boolean(userCanSeeDetails);
-  const email = String(row.email || '').trim();
-  const phone = showContactDetails ? String(row.phone || '').trim() : '';
-  const name = showContactDetails ? String(row.name || '').trim() : '';
+  const contactDetailsAllowed = Boolean(userCanSeeDetails || row.showContactDetails !== false);
+  const showName = Boolean(row.showName ?? true) && contactDetailsAllowed;
+  const showPhone = Boolean(row.showPhone ?? true) && contactDetailsAllowed;
+  const showEmail = Boolean(row.showEmail ?? true);
+
+  const name = showName ? String(row.name || '').trim() : '';
+  const phone = showPhone ? String(row.phone || '').trim() : '';
+  const email = showEmail ? String(row.email || '').trim() : '';
 
   return {
     _id: row._id,
     id: row._id,
-    enabled: row.enabled,
+    enabled: Boolean(row.enabled),
     name,
     phone,
     email,
-    showContactDetails,
-    showName: showContactDetails && Boolean(name),
-    showPhone: showContactDetails && Boolean(phone),
+    showContactDetails: contactDetailsAllowed,
+    showName: Boolean(name),
+    showPhone: Boolean(phone),
     showEmail: Boolean(email),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -217,11 +221,23 @@ export async function listSupportContacts(req, res, next) {
 
 export async function createSupportContact(req, res, next) {
   try {
+    const name = String(req.body.name || '').trim();
+    const phone = String(req.body.phone || '').trim();
+    const email = String(req.body.email || '').trim();
+
+    if (!name && !phone && !email) {
+      return error(res, 'At least one of Name, Phone, or Email must be provided', 400);
+    }
+
     const doc = await SupportContact.create({
       enabled: req.body.enabled == null ? true : Boolean(req.body.enabled),
-      name: req.body.name,
-      phone: req.body.phone || '',
-      email: req.body.email || '',
+      name,
+      phone,
+      email,
+      showName: req.body.showName == null ? true : Boolean(req.body.showName),
+      showPhone: req.body.showPhone == null ? true : Boolean(req.body.showPhone),
+      showEmail: req.body.showEmail == null ? true : Boolean(req.body.showEmail),
+      showContactDetails: req.body.showContactDetails == null ? true : Boolean(req.body.showContactDetails),
     });
     return success(res, doc.toObject(), 'Support contact created', 201);
   } catch (e) {
@@ -232,19 +248,31 @@ export async function createSupportContact(req, res, next) {
 export async function updateSupportContact(req, res, next) {
   try {
     const { id } = req.params;
-    const doc = await SupportContact.findByIdAndUpdate(
-      id,
-      {
-        ...(req.body.enabled != null ? { enabled: Boolean(req.body.enabled) } : {}),
-        ...(req.body.name != null ? { name: req.body.name } : {}),
-        ...(req.body.phone != null ? { phone: req.body.phone } : {}),
-        ...(req.body.email != null ? { email: req.body.email } : {}),
-      },
-      { new: true }
-    ).lean();
+    const update = {};
+    if (req.body.enabled != null) update.enabled = Boolean(req.body.enabled);
+    if (req.body.name != null) update.name = String(req.body.name).trim();
+    if (req.body.phone != null) update.phone = String(req.body.phone).trim();
+    if (req.body.email != null) update.email = String(req.body.email).trim();
+    if (req.body.showName != null) update.showName = Boolean(req.body.showName);
+    if (req.body.showPhone != null) update.showPhone = Boolean(req.body.showPhone);
+    if (req.body.showEmail != null) update.showEmail = Boolean(req.body.showEmail);
+    if (req.body.showContactDetails != null) update.showContactDetails = Boolean(req.body.showContactDetails);
+
+    const doc = await SupportContact.findByIdAndUpdate(id, update, { new: true }).lean();
 
     if (!doc) return error(res, 'Support contact not found', 404);
     return success(res, doc, 'Support contact updated');
+  } catch (e) {
+    return next(e);
+  }
+}
+
+export async function deleteSupportContact(req, res, next) {
+  try {
+    const { id } = req.params;
+    const doc = await SupportContact.findByIdAndDelete(id).lean();
+    if (!doc) return error(res, 'Support contact not found', 404);
+    return success(res, { id }, 'Support contact deleted');
   } catch (e) {
     return next(e);
   }

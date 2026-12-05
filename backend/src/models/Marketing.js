@@ -26,13 +26,12 @@ const marketingNoticeSchema = new mongoose.Schema(
 const supportContactSchema = new mongoose.Schema(
   {
     enabled: { type: Boolean, default: true, index: true },
-    name: { type: String, required: true, trim: true },
+    name: { type: String, default: '', trim: true },
     phone: { type: String, default: '', trim: true },
     email: { type: String, default: '', trim: true },
-    /** When true, name and phone are visible to users. Email is always public when set. */
-    showContactDetails: { type: Boolean, default: false },
-    showName: { type: Boolean, default: false },
-    showPhone: { type: Boolean, default: false },
+    showContactDetails: { type: Boolean, default: true },
+    showName: { type: Boolean, default: true },
+    showPhone: { type: Boolean, default: true },
     showEmail: { type: Boolean, default: true },
   },
   { timestamps: true, collection: 'support_contacts' }

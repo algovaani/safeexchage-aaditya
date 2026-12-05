@@ -350,6 +350,15 @@ async function executeInternalFill(order, price, qty, symbol, liquidityId) {
   try {
     if (order.side === 'buy') {
       const cost = storeMoney(notional + fee);
+      if (!(cost > 0)) {
+        await Order.findByIdAndUpdate(orderId, {
+          status: 'rejected',
+          filledQuantity: order.filledQuantity || 0,
+          avgFillPrice: order.avgFillPrice ?? null,
+        });
+        await markSpotOrderTransaction(userId, orderId, 'rejected', 'Order total too small');
+        return null;
+      }
       try {
         debitForTrade(wallet, cost);
       } catch {
