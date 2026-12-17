@@ -23,6 +23,14 @@ export const adminSetUserSupportAccessValidators = [
   body('showSupportContactDetails').isBoolean().toBoolean(),
 ];
 
+export const adminSetUserStatusValidators = [
+  ...adminUserIdParamValidators,
+  body('status')
+    .trim()
+    .isIn(['active', 'blocked'])
+    .withMessage('status must be active or blocked'),
+];
+
 export const adminUserDepositsValidators = [
   ...adminUserIdParamValidators,
   ...datatableQueryValidators,

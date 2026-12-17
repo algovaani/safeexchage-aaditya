@@ -79,6 +79,14 @@ export async function emitWalletUpdate(io, userId, { reason = null, wallet: exis
   }
 }
 
+export function emitAccountBlocked(io, userId, payload = {}) {
+  if (!io || !userId) return;
+  io.to(userRoom(userId)).emit('account:blocked', {
+    ...payload,
+    at: Date.now(),
+  });
+}
+
 /** Push futures position updates to the user's private socket room. */
 export function emitFuturesUpdate(io, userId, payload = {}) {
   if (!io || !userId) return;

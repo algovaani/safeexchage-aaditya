@@ -19,7 +19,8 @@ const FEE_RATE = 0.001;
 const symbolOrderChains = new Map();
 
 function withSymbolOrderLock(symbol, fn) {
-  const sym = symbol.toUpperCase();
+  const sym = String(symbol || '').toUpperCase();
+  if (!sym) return Promise.resolve([]);
   const prev = symbolOrderChains.get(sym) || Promise.resolve();
   const run = prev.catch(() => {}).then(fn);
   symbolOrderChains.set(sym, run);

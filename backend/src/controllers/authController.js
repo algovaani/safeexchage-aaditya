@@ -16,6 +16,7 @@ import { sendSmsOtp, isNinzaSmsConfigured } from '../services/sms.service.js';
 import { blacklistToken, signToken } from '../utils/token.js';
 import { findUserByReferralCode, normalizeReferralCode } from '../utils/referral.js';
 import { creditReferrerForSignup, getReferralRewardAmount } from '../services/referralRewardService.js';
+import { BLOCKED_ACCOUNT_ERRORS, BLOCKED_ACCOUNT_MESSAGE } from '../utils/accountStatus.js';
 
 const INITIAL_BALANCE = 0;
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -140,7 +141,7 @@ export async function sendOtp(req, res, next) {
     }
 
     if (purpose === 'login' && existing?.status === 'blocked') {
-      return error(res, 'Your account has been blocked. Contact support.', 403);
+      return error(res, BLOCKED_ACCOUNT_MESSAGE, 403, BLOCKED_ACCOUNT_ERRORS);
     }
 
     const otp = generateOtp();
@@ -280,7 +281,7 @@ export async function login(req, res, next) {
     }
 
     if (user.status === 'blocked') {
-      return error(res, 'Your account has been blocked. Contact support.', 403);
+      return error(res, BLOCKED_ACCOUNT_MESSAGE, 403, BLOCKED_ACCOUNT_ERRORS);
     }
 
     const ok = await bcrypt.compare(password, user.passwordHash);
@@ -320,7 +321,7 @@ export async function loginOtp(req, res, next) {
     }
 
     if (user.status === 'blocked') {
-      return error(res, 'Your account has been blocked. Contact support.', 403);
+      return error(res, BLOCKED_ACCOUNT_MESSAGE, 403, BLOCKED_ACCOUNT_ERRORS);
     }
 
     const otpCheck = await verifyStoredOtp(mobile, 'login', otp);
@@ -353,7 +354,7 @@ export async function adminLogin(req, res, next) {
     }
 
     if (user.status === 'blocked') {
-      return error(res, 'Your account has been blocked. Contact support.', 403);
+      return error(res, BLOCKED_ACCOUNT_MESSAGE, 403, BLOCKED_ACCOUNT_ERRORS);
     }
 
     const ok = await bcrypt.compare(password, user.passwordHash);
@@ -389,7 +390,7 @@ export async function forgotPassword(req, res, next) {
     }
 
     if (user.status === 'blocked') {
-      return error(res, 'Your account has been blocked. Contact support.', 403);
+      return error(res, BLOCKED_ACCOUNT_MESSAGE, 403, BLOCKED_ACCOUNT_ERRORS);
     }
 
     const otp = generateOtp();
@@ -439,7 +440,7 @@ export async function resetPassword(req, res, next) {
     }
 
     if (user.status === 'blocked') {
-      return error(res, 'Your account has been blocked. Contact support.', 403);
+      return error(res, BLOCKED_ACCOUNT_MESSAGE, 403, BLOCKED_ACCOUNT_ERRORS);
     }
 
     const record = await PasswordOtp.findOne({

@@ -151,7 +151,7 @@ function throttleByKey(fn, ms) {
     const now = Date.now();
     if (now - (last.get(key) || 0) < ms) return;
     last.set(key, now);
-    return fn(...args);
+    return fn(key, ...args);
   };
 }
 
@@ -267,7 +267,9 @@ function processPriceTick(
   }
 
   if (matchOrders && isMarketLeader()) {
-    orderMatchThrottled(sym, price, lastCandle?.high, lastCandle?.low, io);
+    Promise.resolve(orderMatchThrottled(sym, price, lastCandle?.high, lastCandle?.low, io)).catch((err) => {
+      logStreamErr('orderMatch', sym, err);
+    });
   }
 
   if (pulseFill && state.source === 'pulse' && matchOrders) {

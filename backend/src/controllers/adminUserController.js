@@ -16,6 +16,8 @@ import { listUserAssets } from '../services/assetBalanceService.js';
 import { fetchPriceMap } from '../services/marketDataProvider.js';
 import { error, success } from '../utils/response.js';
 import { roundMoney } from '../utils/money.js';
+import { emitAccountBlocked } from '../services/socketService.js';
+import { BLOCKED_ACCOUNT_MESSAGE, BLOCKED_ACCOUNT_TITLE } from '../utils/accountStatus.js';
 import {
   paginatedPayload,
   parseDatatableQuery,
@@ -219,6 +221,53 @@ export async function setUserSupportAccess(req, res, next) {
         showSupportContactDetails: Boolean(user.showSupportContactDetails),
       },
       'User support access updated'
+    );
+  } catch (e) {
+    return next(e);
+  }
+}
+
+export async function setUserStatus(req, res, next) {
+  try {
+    const { userId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+      return error(res, 'Invalid user id', 400);
+    }
+
+    const nextStatus = String(req.body.status || '').trim().toLowerCase();
+    if (!['active', 'blocked'].includes(nextStatus)) {
+      return error(res, 'status must be active or blocked', 400);
+    }
+
+    if (String(req.userId) === String(userId) && nextStatus === 'blocked') {
+      return error(res, 'You cannot block your own account', 400);
+    }
+
+    const user = await User.findById(userId);
+    if (!user) return error(res, 'User not found', 404);
+
+    if (user.role === 'system' && nextStatus === 'blocked') {
+      return error(res, 'System user cannot be blocked', 400);
+    }
+
+    user.status = nextStatus;
+    await user.save();
+
+    if (nextStatus === 'blocked') {
+      const io = req.app.get('io');
+      emitAccountBlocked(io, user._id, {
+        title: BLOCKED_ACCOUNT_TITLE,
+        message: BLOCKED_ACCOUNT_MESSAGE,
+      });
+    }
+
+    return success(
+      res,
+      {
+        id: user._id,
+        status: user.status,
+      },
+      nextStatus === 'blocked' ? 'User account blocked' : 'User account unblocked'
     );
   } catch (e) {
     return next(e);

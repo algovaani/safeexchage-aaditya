@@ -1,6 +1,7 @@
 import { User } from '../models/User.js';
 import { error } from '../utils/response.js';
 import { isTokenBlacklisted, verifyToken } from '../utils/token.js';
+import { BLOCKED_ACCOUNT_ERRORS, BLOCKED_ACCOUNT_MESSAGE } from '../utils/accountStatus.js';
 
 function extractBearerToken(req) {
   const header = req.headers.authorization;
@@ -27,7 +28,7 @@ export async function authMiddleware(req, res, next) {
     }
 
     if (user.status === 'blocked') {
-      return error(res, 'Your account has been blocked. Contact support.', 403);
+      return error(res, BLOCKED_ACCOUNT_MESSAGE, 403, BLOCKED_ACCOUNT_ERRORS);
     }
 
     req.userId = user._id.toString();

@@ -65,6 +65,7 @@ import {
   adminUserOrdersValidators,
   adminSetUserPasswordValidators,
   adminSetUserSupportAccessValidators,
+  adminSetUserStatusValidators,
   adminUserReferralsValidators,
 } from '../validators/adminUserValidators.js';
 import reportsRoutes from './admin/reportsRoutes.js';
@@ -119,6 +120,12 @@ r.patch(
   adminSetUserSupportAccessValidators,
   validateRequest,
   adminUser.setUserSupportAccess
+);
+r.patch(
+  '/users/:userId/status',
+  adminSetUserStatusValidators,
+  validateRequest,
+  adminUser.setUserStatus
 );
 r.get('/users/:userId/deposits', adminUserDepositsValidators, validateRequest, adminUser.listUserDeposits);
 r.get(
