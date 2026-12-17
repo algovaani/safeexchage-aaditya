@@ -42,6 +42,19 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(!!token && !user);
 
   useEffect(() => {
+    const onForceLogout = () => {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      writeCachedUser(null);
+      setAuthToken(null);
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener('auth:force-logout', onForceLogout);
+    return () => window.removeEventListener('auth:force-logout', onForceLogout);
+  }, []);
+
+  useEffect(() => {
     setAuthToken(token);
     if (!token) {
       setUser(null);

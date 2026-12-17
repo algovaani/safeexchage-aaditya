@@ -4,6 +4,8 @@ import { emitToast } from '../utils/toastBus.js';
 
 const TOKEN_KEY = 'safex_token';
 const LEGACY_TOKEN_KEY = 'vencrypto_token';
+const USER_CACHE_KEY = 'safex_user_v1';
+export const BLOCKED_NOTICE_KEY = 'safex_blocked_notice';
 
 function resolveBaseUrl() {
   const vite = import.meta.env.VITE_API_URL;
@@ -70,10 +72,14 @@ export function setAuthToken(token) {
   }
 }
 
-function clearAuthAndRedirect() {
+function clearAuthAndRedirect(targetPath = '/login') {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(LEGACY_TOKEN_KEY);
+  localStorage.removeItem(USER_CACHE_KEY);
   setAuthToken(null);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('auth:force-logout'));
+  }
 
   const path = window.location.pathname;
   const isPublicAuth =
@@ -84,9 +90,28 @@ function clearAuthAndRedirect() {
     path === '/futures' ||
     path.startsWith('/admin/login');
 
-  if (!isPublicAuth) {
-    window.location.href = '/login';
+  if (!isPublicAuth || targetPath.includes('blocked=1')) {
+    if (path !== '/login' || (targetPath.includes('blocked=1') && !window.location.search.includes('blocked=1'))) {
+      window.location.href = targetPath;
+    }
   }
+}
+
+export function triggerBlockedLogout(notice = null) {
+  try {
+    sessionStorage.setItem(
+      BLOCKED_NOTICE_KEY,
+      JSON.stringify({
+        title: notice?.title || 'Your Account Has Been Blocked',
+        message:
+          notice?.message ||
+          "Your account has been blocked due to a violation of our platform's Terms & Conditions. You will no longer be able to access your account or use its services.\n\nFor further assistance, please contact our Support Team.",
+      })
+    );
+  } catch {
+    /* ignore */
+  }
+  clearAuthAndRedirect('/login?blocked=1');
 }
 
 api.interceptors.request.use((config) => {
@@ -190,6 +215,17 @@ api.interceptors.response.use(
 
     if (error.response?.status === 401 && !isAuthAttempt(requestUrl)) {
       clearAuthAndRedirect();
+    }
+
+    if (
+      error.response?.status === 403 &&
+      error.response?.data?.errors?.code === 'ACCOUNT_BLOCKED' &&
+      !isAuthAttempt(requestUrl)
+    ) {
+      triggerBlockedLogout({
+        title: error.response?.data?.errors?.title,
+        message: error.response?.data?.message,
+      });
     }
 
     error.message = formatApiError(error);

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
-import { api, parseApiResponse } from '../api/client.js';
+import { api, parseApiResponse, triggerBlockedLogout } from '../services/api.js';
 import { disconnectUserSocket, getUserSocket } from '../services/appSocket.js';
 import { notifyWalletUpdated } from '../utils/walletEvents.js';
 import { readSwrSync, writeSwrSync, SwrKeys } from '../utils/swrCache.js';
@@ -71,11 +71,18 @@ export function RealtimeProvider({ children }) {
       commitWallet(payload?.wallet || null);
     };
 
+    const onAccountBlocked = (payload) => {
+      if (!active) return;
+      triggerBlockedLogout(payload);
+    };
+
     socket.on('wallet:update', onWallet);
+    socket.on('account:blocked', onAccountBlocked);
 
     return () => {
       active = false;
       socket.off('wallet:update', onWallet);
+      socket.off('account:blocked', onAccountBlocked);
     };
   }, [shouldConnect, token, refreshWallet, commitWallet]);
 

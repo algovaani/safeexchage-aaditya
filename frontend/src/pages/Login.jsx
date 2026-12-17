@@ -4,6 +4,7 @@ import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { api, parseApiResponse } from '../api/client.js';
+import { BLOCKED_NOTICE_KEY } from '../services/api.js';
 import BrandLogo from '../components/BrandLogo.jsx';
 import OtpInput, { otpToString } from '../components/OtpInput.jsx';
 import './Login.css';
@@ -60,6 +61,18 @@ export default function Login() {
   const [otpSent, setOtpSent] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [err, setErr] = useState('');
+  const [blockedNotice, setBlockedNotice] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem(BLOCKED_NOTICE_KEY);
+      if (raw) {
+        sessionStorage.removeItem(BLOCKED_NOTICE_KEY);
+        return JSON.parse(raw);
+      }
+    } catch {
+      /* ignore */
+    }
+    return null;
+  });
   const [busy, setBusy] = useState(false);
   const [tickers, setTickers] = useState([
     { symbol: 'BTC', price: '—', change: 0 },
@@ -136,6 +149,23 @@ export default function Login() {
     toast.success('Welcome back! You are now signed in.');
   }
 
+  function handleAuthError(ex, fallback) {
+    const code = ex?.response?.data?.errors?.code;
+    const msg = ex?.message || fallback;
+    if (code === 'ACCOUNT_BLOCKED' || String(msg).includes("Terms & Conditions")) {
+      setBlockedNotice({
+        title: ex?.response?.data?.errors?.title || 'Your Account Has Been Blocked',
+        message: msg,
+      });
+      setErr('');
+      toast.error('Your Account Has Been Blocked');
+      return;
+    }
+    setBlockedNotice(null);
+    setErr(msg);
+    toast.error(msg);
+  }
+
   async function handleSendOtp() {
     if (mobile.length !== 10) {
       const message = 'Enter a valid 10-digit mobile number';
@@ -145,6 +175,7 @@ export default function Login() {
     }
 
     setErr('');
+    setBlockedNotice(null);
     setBusy(true);
     try {
       await sendOtp(mobile, 'login');
@@ -153,9 +184,7 @@ export default function Login() {
       setOtp(['', '', '', '', '', '']);
       toast.success('OTP sent to your mobile number.');
     } catch (ex) {
-      const message = ex.message || 'Could not send OTP';
-      setErr(message);
-      toast.error(message);
+      handleAuthError(ex, 'Could not send OTP');
     } finally {
       setBusy(false);
     }
@@ -164,6 +193,7 @@ export default function Login() {
   async function handleResendOtp() {
     if (resendCooldown > 0) return;
     setErr('');
+    setBlockedNotice(null);
     setBusy(true);
     try {
       await resendOtp(mobile, 'login');
@@ -171,9 +201,7 @@ export default function Login() {
       setOtp(['', '', '', '', '', '']);
       toast.success('A new OTP has been sent.');
     } catch (ex) {
-      const message = ex.message || 'Could not resend OTP';
-      setErr(message);
-      toast.error(message);
+      handleAuthError(ex, 'Could not resend OTP');
     } finally {
       setBusy(false);
     }
@@ -182,6 +210,7 @@ export default function Login() {
   async function onPasswordSubmit(e) {
     e.preventDefault();
     setErr('');
+    setBlockedNotice(null);
 
     if (mobile.length !== 10) {
       const message = 'Enter a valid 10-digit mobile number';
@@ -201,9 +230,7 @@ export default function Login() {
       const data = await login(mobile, password);
       redirectAfterLogin(data);
     } catch (ex) {
-      const message = ex.message || 'Invalid mobile number or password';
-      setErr(message);
-      toast.error(message);
+      handleAuthError(ex, 'Invalid mobile number or password');
     } finally {
       setBusy(false);
     }
@@ -212,6 +239,7 @@ export default function Login() {
   async function onOtpSubmit(e) {
     e.preventDefault();
     setErr('');
+    setBlockedNotice(null);
 
     if (!otpSent) {
       await handleSendOtp();
@@ -231,9 +259,7 @@ export default function Login() {
       const data = await loginWithOtp(mobile, code);
       redirectAfterLogin(data);
     } catch (ex) {
-      const message = ex.message || 'Invalid OTP';
-      setErr(message);
-      toast.error(message);
+      handleAuthError(ex, 'Invalid OTP');
     } finally {
       setBusy(false);
     }
@@ -348,6 +374,19 @@ export default function Login() {
                     Forgot password?
                   </Link>
 
+                  {blockedNotice && (
+                    <div
+                      className="login-error"
+                      role="alert"
+                      style={{ whiteSpace: 'pre-line', textAlign: 'left', padding: '0.85rem 1rem' }}
+                    >
+                      <strong style={{ display: 'block', marginBottom: '0.35rem' }}>
+                        {blockedNotice.title || 'Your Account Has Been Blocked'}
+                      </strong>
+                      <span>{blockedNotice.message}</span>
+                    </div>
+                  )}
+
                   {err && <p className="login-error">{err}</p>}
 
                   <button type="submit" className="login-submit" disabled={busy}>
@@ -408,6 +447,19 @@ export default function Login() {
                         Change mobile number
                       </button>
                     </>
+                  )}
+
+                  {blockedNotice && (
+                    <div
+                      className="login-error"
+                      role="alert"
+                      style={{ whiteSpace: 'pre-line', textAlign: 'left', padding: '0.85rem 1rem' }}
+                    >
+                      <strong style={{ display: 'block', marginBottom: '0.35rem' }}>
+                        {blockedNotice.title || 'Your Account Has Been Blocked'}
+                      </strong>
+                      <span>{blockedNotice.message}</span>
+                    </div>
                   )}
 
                   {err && <p className="login-error">{err}</p>}

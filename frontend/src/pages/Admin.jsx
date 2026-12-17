@@ -139,7 +139,7 @@ function StatusBadge({ status }) {
   const cls =
     s === 'pending'
       ? 'admin-badge--pending'
-      : s === 'rejected' || s === 'cancelled'
+      : s === 'rejected' || s === 'cancelled' || s === 'blocked'
         ? 'admin-badge--rejected'
         : 'admin-badge--approved';
   return <span className={`admin-badge ${cls}`}>{status}</span>;
@@ -1300,6 +1300,34 @@ export default function Admin() {
     });
   }, []);
 
+  const toggleUserBlock = useCallback(
+    async (u) => {
+      const id = u.id || u._id;
+      if (!id) return;
+      const isBlocked = String(u.status || '').toLowerCase() === 'blocked';
+      const nextStatus = isBlocked ? 'active' : 'blocked';
+      const label = u.email || u.mobile || u.name || id;
+      const ok = await dialog.confirm(
+        isBlocked
+          ? `Unblock account for ${label}? They will be able to log in again.`
+          : `Block account for ${label}? They will be logged out immediately and unable to access their account.`,
+        {
+          title: isBlocked ? 'Unblock User Account' : 'Block User Account',
+          confirmText: isBlocked ? 'Unblock' : 'Block',
+          tone: isBlocked ? 'primary' : 'danger',
+        }
+      );
+      if (!ok) return;
+      try {
+        await api.patch(`/admin/users/${id}/status`, { status: nextStatus });
+        bumpTables();
+      } catch {
+        /* interceptor shows error toast */
+      }
+    },
+    [dialog]
+  );
+
   const userColumns = useMemo(
     () => [
       { key: 'email', label: 'Email', sortable: true, render: (u) => u.email || '—' },
@@ -1411,11 +1439,27 @@ export default function Admin() {
             >
               Cut fund
             </button>
+            {u.role !== 'system' && (
+              <button
+                type="button"
+                className={`admin-btn ${
+                  String(u.status || '').toLowerCase() === 'blocked'
+                    ? 'admin-btn--ghost'
+                    : 'admin-btn--danger'
+                } admin-btn--sm`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleUserBlock(u);
+                }}
+              >
+                {String(u.status || '').toLowerCase() === 'blocked' ? 'Unblock' : 'Block'}
+              </button>
+            )}
           </div>
         ),
       },
     ],
-    [openFundDrawer]
+    [openFundDrawer, toggleUserBlock]
   );
 
   const kycColumns = useMemo(

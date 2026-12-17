@@ -11,7 +11,7 @@ function StatusBadge({ status }) {
   const cls =
     s === 'pending'
       ? 'admin-badge--pending'
-      : s === 'rejected' || s === 'cancelled'
+      : s === 'rejected' || s === 'cancelled' || s === 'blocked'
         ? 'admin-badge--rejected'
         : 'admin-badge--approved';
   return <span className={`admin-badge ${cls}`}>{status}</span>;
@@ -320,11 +320,32 @@ export default function AdminUserDetail() {
         <button type="button" className="admin-btn admin-btn--ghost admin-btn--sm" onClick={() => navigate(-1)}>
           ← Back
         </button>
-        <div>
-          <h1>User profile</h1>
-          <p className="admin-user-detail__sub">
-            {user.name || '—'} · {user.email || user.mobile || user.id}
-          </p>
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h1>User profile</h1>
+            <p className="admin-user-detail__sub">
+              {user.name || '—'} · {user.email || user.mobile || user.id}
+            </p>
+          </div>
+          {user.role !== 'system' && (
+            <button
+              type="button"
+              className={`admin-btn ${
+                user.status === 'blocked' ? 'admin-btn--primary' : 'admin-btn--danger'
+              } admin-btn--sm`}
+              onClick={async () => {
+                const nextStatus = user.status === 'blocked' ? 'active' : 'blocked';
+                try {
+                  await api.patch(`/admin/users/${userId}/status`, { status: nextStatus });
+                  load();
+                } catch {
+                  /* toast shown by interceptor */
+                }
+              }}
+            >
+              {user.status === 'blocked' ? 'Unblock Account' : 'Block Account'}
+            </button>
+          )}
         </div>
       </div>
 
